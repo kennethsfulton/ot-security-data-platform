@@ -1,0 +1,6 @@
+pandas
+pyarrow
+pydantic
+python-dateutil
+pytest
+
