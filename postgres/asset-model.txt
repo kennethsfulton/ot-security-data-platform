@@ -1,0 +1,31 @@
+                    ┌──────────────┐
+                    │    assets    │
+                    ├──────────────┤
+                    │ id           │
+                    │ asset_name   │
+                    │ asset_type   │
+                    │ vendor       │
+                    │ model        │
+                    │ criticality  │
+                    └──────┬───────┘
+                           │
+                ┌──────────┴──────────┐
+                │                     │
+                ▼                     ▼
+       ┌─────────────────┐   ┌─────────────────┐
+       │ network_        │   │ asset_          │
+       │ interfaces      │   │ observations    │
+       ├─────────────────┤   ├─────────────────┤
+       │ IP              │   │ timestamp       │
+       │ MAC             │   │ asset_id        │
+       │ hostname        │   │ source          │
+       └────────┬────────┘   └─────────────────┘
+                │
+                ▼
+       ┌─────────────────┐
+       │    services     │
+       ├─────────────────┤
+       │ port            │
+       │ protocol        │
+       │ service_name    │
+       └─────────────────┘
