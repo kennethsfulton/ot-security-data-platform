@@ -1,0 +1,34 @@
+services:
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    container_name: ot-clickhouse
+    hostname: clickhouse
+    restart: unless-stopped
+
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+
+    environment:
+      CLICKHOUSE_DB: ot_security
+      CLICKHOUSE_USER: ot_platform
+      CLICKHOUSE_PASSWORD: ot_platform_dev
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ./init:/docker-entrypoint-initdb.d:ro
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "clickhouse-client --user ot_platform --password ot_platform_dev --query 'SELECT 1'"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  clickhouse-data:

@@ -6,3 +6,4 @@ pytest
 
 confluent-kafka
 psycopg[binary]
+clickhouse-connect
