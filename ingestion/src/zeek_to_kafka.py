@@ -1,39 +1,82 @@
 import argparse
+import json
 
-from kafka_producer import KafkaEventProducer
-from zeek_parser import parse_zeek_log
+from confluent_kafka import Producer
+
+from ingestion.src.normalizer import normalize_zeek_connection
+from ingestion.src.zeek_parser import parse_zeek_log
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Send Zeek connection events to Kafka"
+        description="Publish normalized Zeek events to Kafka"
     )
 
-    parser.add_argument(
-        "input",
-        help="Path to Zeek conn.log",
-    )
+    parser.add_argument("input", help="Path to Zeek conn.log")
 
     args = parser.parse_args()
 
     records = parse_zeek_log(args.input)
 
-    producer = KafkaEventProducer(
-        bootstrap_servers="localhost:9092",
-        topic="ot.network.connections",
-    )
+    producer = Producer({
+        "bootstrap.servers": "localhost:9092",
+        "client.id": "ot-network-ingestion",
+    })
+
+    delivered = 0
+    failed = 0
+
+    def delivery_callback(error, message):
+        nonlocal delivered, failed
+
+        if error:
+            failed += 1
+            print(f"Delivery failed: {error}")
+        else:
+            delivered += 1
 
     for record in records:
-        key = record.get("id.orig_h")
+        try:
+            event = normalize_zeek_connection(record)
 
-        producer.send(
-            event=record,
-            key=key,
+            payload = json.dumps(
+                event,
+                default=lambda value: value.isoformat()
+            )
+
+            producer.produce(
+                topic="ot.network.connections",
+                key=event.get("uid"),
+                value=payload,
+                on_delivery=delivery_callback,
+            )
+
+            producer.poll(0)
+
+        except BufferError:
+            while True:
+                producer.poll(1)
+
+                try:
+                    producer.produce(
+                        topic="ot.network.connections",
+                        key=event.get("uid"),
+                        value=payload,
+                        on_delivery=delivery_callback,
+                    )
+                    break
+                except BufferError:
+                    continue
+
+    outstanding = producer.flush(30)
+
+    if outstanding:
+        raise RuntimeError(
+            f"{outstanding} Kafka messages were not delivered"
         )
 
-    producer.flush()
-
-    print(f"Sent {len(records)} events to Kafka")
+    print(f"Delivered: {delivered}")
+    print(f"Failed: {failed}")
 
 
 if __name__ == "__main__":
