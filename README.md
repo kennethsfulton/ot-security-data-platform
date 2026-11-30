@@ -1,114 +1,86 @@
 # OT Security Data Platform
 
-Data engineering platform for ETL and analysis of industrial OT/ICS cybersecurity telemetry.
+A data engineering platform for ingesting, processing, storing, and analyzing operational technology (OT) and industrial control system (ICS) cybersecurity telemetry.
 
 ## Objective
 
-Build an end-to-end data platform capable of:
+Develop a scalable and reliable data platform that supports industrial asset intelligence, historical network analytics, security event investigation, and threat detection.
 
-- Ingest industrial network telemetry
-- Normalize and validate events
-- Stream events through Apache Kafka
-- Maintain OT asset metadata in PostgreSQL
-- Perform high-volume telemetry analytics with ClickHouse
-- Index security events in Elasticsearch
-- Build analytical models with dbt
-- Orchestrate workflows with Apache Airflow
-- Deploy services with Docker and Kubernetes
-- Provide OT security visibility through dashboards
-- Implement basic OT security detections
-- Measure platform performance and reliability
+The project emphasizes:
+
+- Distributed telemetry ingestion
+- Event normalization and validation
+- Streaming data processing
+- Datastore modernization
+- Data integrity and replay deduplication
+- Infrastructure reliability
+- Security analytics
+- Automated testing and deployment
+- Performance benchmarking
 
 ## Architecture
 
-PCAP / OT Telemetry
-        |
-        v
-      Zeek
-        |
-        v
- Python Ingestion
-        |
-        v
-      Kafka
-        |
-   +----+----+-------------+
-   |         |             |
-   v         v             v
-PostgreSQL ClickHouse Elasticsearch
-   |         |             |
-   +---------+-------------+
-             |
-             v
-            dbt
-             |
-             v
-        Analytics Layer
+### Current Implementation
 
-Airflow orchestrates batch processing and data-quality workflows.
+```mermaid
+flowchart TD
+    A[Cyber4OT PCAP] --> B[Zeek Telemetry]
+    B --> C[Python Parser and Normalizer]
+    C --> D[Apache Kafka]
+    D --> E[Python Consumer]
+    E --> F{Pydantic Validation}
+    F -->|Valid| G[ClickHouse]
+    F -->|Invalid| H[Kafka Dead-Letter Topic]
+    G --> I[SQL Telemetry Analytics]
+    J[PostgreSQL] --> K[Asset Inventory]
+```
 
-Docker for containerization and Kubernetes for deployment
-and orchestration.
+### Target Architecture
 
-## Dataset
+```mermaid
+flowchart TD
+    A[OT/ICS Network Telemetry] --> B[Zeek]
+    B --> C[Python Ingestion]
+    C --> D[Apache Kafka]
+    D --> E[Validation and Processing]
+    E --> F[ClickHouse]
+    E --> G[Elasticsearch]
+    E --> H[Dead-Letter Topic]
+    I[PostgreSQL Asset Inventory] --> E
+    F --> J[Historical Analytics]
+    G --> K[Kibana Security Analytics]
+    L[Apache Airflow] -.-> I
+    L -.-> F
+    L -.-> G
+    M[Prometheus] --> N[Grafana]
+    O[Docker and Kubernetes] -.-> E
+```
 
-Primary dataset: Cyber4OT
+## Technology Stack
 
-See `data/README.md` for dataset acquisition instructions.
+| Technology | Responsibility | Status |
+|---|---|---|
+| Zeek | Network telemetry extraction | Implemented |
+| Python | Ingestion and processing | Implemented |
+| Pydantic | Event validation | Implemented |
+| Apache Kafka | Distributed event streaming | Implemented |
+| PostgreSQL | Relational asset inventory | Implemented |
+| ClickHouse | Historical telemetry analytics | Implemented |
+| Docker Compose | Infrastructure deployment | Implemented |
+| pytest | Automated testing | Implemented |
+| Elasticsearch | Security event indexing | Planned |
+| Kibana | Security analytics and investigation | Planned |
+| Apache Airflow | Workflow orchestration | Planned |
+| Prometheus | Operational metrics | Planned |
+| Grafana | Operational dashboards | Planned |
+| Kubernetes | Container orchestration | Planned |
+| GitHub Actions | Automated CI/CD | Planned |
 
-## Technology
+## Engineering Results
 
-- Python
-- Apache Kafka
-- PostgreSQL
-- ClickHouse
-- Elasticsearch
-- Kibana
-- Apache Airflow
-- dbt
-- Docker
-- Kubernetes
-- Zeek
-- FastAPI
-- Neo4j
-- Rust
-- Prometheus
-- Grafana
+### Performance
 
-## Project Status
-
-### Day 1
-- [x] Ubuntu Server environment
-- [x] Dedicated data storage
-- [x] Git repository
-- [x] Initial project structure
-
-### Data Ingestion
-- [ ] Cyber4OT dataset
-- [ ] Zeek processing
-- [ ] Python ingestion
-- [ ] Kafka producer
-- [ ] Data validation
-
-### Data Platform
-- [ ] PostgreSQL
-- [ ] ClickHouse
-- [ ] Elasticsearch
-- [ ] dbt
-- [ ] Airflow
-
-### Platform
-- [ ] Docker Compose
-- [ ] Kubernetes
-- [ ] Monitoring
-- [ ] Performance testing
-
-### Security Analytics
-- [ ] Asset inventory
-- [ ] OT detections
-- [ ] Security alerts
-- [ ] Kibana dashboards
-
-### Advanced
-- [ ] Rust parser
-- [ ] AI-assisted engineering workflow
+| Metric | Measured Result |
+|---|---:|
+| Benchmark events | 105,990 |
+| Producer throughput | 86,

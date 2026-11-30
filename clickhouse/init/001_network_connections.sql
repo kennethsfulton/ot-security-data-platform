@@ -29,12 +29,12 @@ CREATE TABLE IF NOT EXISTS ot_security.network_connections
     ingestion_time DateTime64(3, 'UTC')
         DEFAULT now64(3)
 )
-ENGINE = MergeTree
+ENGINE = ReplacingMergeTree(ingestion_time)
 PARTITION BY toYYYYMM(event_time)
-ORDER BY
-(
+ORDER BY (
     toDate(event_time),
     source_ip,
     destination_ip,
-    event_time
-);
+    event_time,
+    uid
+)

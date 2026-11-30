@@ -21,6 +21,8 @@ def main() -> None:
     producer = Producer({
         "bootstrap.servers": "localhost:9092",
         "client.id": "ot-network-ingestion",
+        "enable.idempotence": True,
+        "acks": "all",
     })
 
     delivered = 0
@@ -78,6 +80,10 @@ def main() -> None:
     print(f"Delivered: {delivered}")
     print(f"Failed: {failed}")
 
+    if failed:
+        raise RuntimeError(
+            f"{failed} Kafka messages failed delivery"
+        )
 
 if __name__ == "__main__":
     main()

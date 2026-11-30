@@ -27,8 +27,9 @@ class ClickHouseRepository:
 
     def count_connections(self) -> int:
         return self.client.command(
-            "SELECT count() FROM network_connections"
+            "SELECT count() FROM network_connections FINAL"
         )
+
     def insert_connections(self, events: list[dict]) -> None:
 
         if not events:

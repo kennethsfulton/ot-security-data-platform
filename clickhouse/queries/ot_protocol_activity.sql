@@ -3,7 +3,7 @@ SELECT
     count() AS connections,
     uniq(source_ip) AS source_assets,
     uniq(destination_ip) AS destination_assets
-FROM ot_security.network_connections
+FROM ot_security.network_connections FINAL
 WHERE
     service IN (
         'modbus',

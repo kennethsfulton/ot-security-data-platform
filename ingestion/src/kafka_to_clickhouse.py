@@ -2,7 +2,6 @@ import json
 from datetime import datetime, timezone
 
 from confluent_kafka import Consumer, Producer, TopicPartition
-from pydantic import ValidationError
 
 from ingestion.src.event_schema import NetworkConnectionEvent
 from ingestion.src.clickhouse_repository import ClickHouseRepository
@@ -17,7 +16,7 @@ class KafkaToClickHouse:
         self.consumer = Consumer({
             "bootstrap.servers": "localhost:9092",
             "group.id": "ot-clickhouse-writer",
-            "auto.offset.reset": "latest",
+            "auto.offset.reset": "earliest",
             "enable.auto.commit": False,
             "enable.auto.offset.store": False,
         })
@@ -76,20 +75,24 @@ class KafkaToClickHouse:
 
         for message in messages:
             raw_bytes = message.value()
+            payload = None
 
             try:
+                if raw_bytes is None:
+                    raise ValueError("Kafka message has no payload")
+
                 payload = raw_bytes.decode("utf-8")
                 raw_event = json.loads(payload)
 
                 event = NetworkConnectionEvent.model_validate(raw_event)
-
                 valid_events.append(event)
 
-            except (json.JSONDecodeError, ValidationError, TypeError, UnicodeDecodeError) as exc:
-                payload = locals().get(
-                    "payload",
-                    raw_bytes.decode("utf-8", errors="replace")
-                )
+            except (ValueError, TypeError) as exc:
+                if payload is None and raw_bytes is not None:
+                    payload = raw_bytes.decode(
+                        "utf-8",
+                        errors="replace",
+                    )
 
                 self.send_to_dlq(message, payload, str(exc))
                 invalid_count += 1
@@ -136,10 +139,18 @@ class KafkaToClickHouse:
             for (topic, partition), offset in offsets.items()
         ]
 
-        self.consumer.commit(
+        committed = self.consumer.commit(
             offsets=partitions,
             asynchronous=False,
         )
+
+        for partition in committed:
+            if partition.error is not None:
+                raise RuntimeError(
+                    f"Offset commit failed for "
+                    f"{partition.topic}:{partition.partition}: "
+                    f"{partition.error}"
+                )
 
         self.metrics["received"] += len(messages)
         self.metrics["valid"] += valid_count
@@ -180,12 +191,12 @@ class KafkaToClickHouse:
         except KeyboardInterrupt:
             print("Stopping consumer")
 
-        finally:
             if batch:
                 self.process_batch(batch)
+                batch = []
 
+        finally:
             self.consumer.close()
-
             print("Final metrics:", self.metrics)
 
 

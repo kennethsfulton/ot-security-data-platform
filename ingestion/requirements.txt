@@ -2,8 +2,6 @@ pandas
 pyarrow
 pydantic
 python-dateutil
-pytest
-
 confluent-kafka
 psycopg[binary]
 clickhouse-connect
